@@ -1,0 +1,113 @@
+---
+- name: Configure AWS EC2 Web Nodes with S3 Backups & CloudWatch Agent
+  hosts: all
+  become: true
+  vars:
+    s3_bucket_name: "{{ s3_bucket | default('') }}"
+
+  tasks:
+    - name: Wait for SSH to become ready on new EC2 instances
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Update apt cache and install Nginx, Fail2Ban, and AWS CLI
+      ansible.builtin.apt:
+        name:
+          - nginx
+          - fail2ban
+          - awscli
+          - unzip
+        state: present
+        update_cache: true
+
+    - name: Disable SSH password authentication
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^#?PasswordAuthentication"
+        line: "PasswordAuthentication no"
+      notify: Restart SSH
+
+    - name: Deploy custom server status landing page
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: |
+          <h1>Managed by Rocky Linux AWX + Terraform</h1>
+          <p>Hostname: {{ ansible_hostname }}</p>
+          <p>Private IP: {{ ansible_default_ipv4.address }}</p>
+          <p>S3 Backup Bucket: {{ s3_bucket_name }}</p>
+        mode: "0644"
+
+    - name: Configure hourly Nginx log backup to S3 (keyless via IAM Instance Profile)
+      ansible.builtin.cron:
+        name: "Sync Nginx logs to S3"
+        minute: "0"
+        job: "/usr/bin/aws s3 sync /var/log/nginx/ s3://{{ s3_bucket_name }}/nginx-logs/{{ ansible_hostname }}/ --quiet"
+      when: s3_bucket_name | length > 0
+
+    - name: Download Amazon CloudWatch Unified Agent (.deb)
+      ansible.builtin.get_url:
+        url: https://amazonaws.com
+        dest: /tmp/amazon-cloudwatch-agent.deb
+        mode: "0644"
+
+    - name: Install Amazon CloudWatch Unified Agent
+      ansible.builtin.apt:
+        deb: /tmp/amazon-cloudwatch-agent.deb
+
+    - name: Configure CloudWatch Agent for Memory, Disk & Auth Logs
+      ansible.builtin.copy:
+        dest: /opt/aws/amazon-cloudwatch-agent/bin/config.json
+        mode: "0644"
+        content: |
+          {
+            "agent": {
+              "metrics_collection_interval": 60,
+              "run_as_user": "root"
+            },
+            "logs": {
+              "logs_collected": {
+                "files": {
+                  "collect_list": [
+                    {
+                      "file_path": "/var/log/auth.log",
+                      "log_group_name": "/awx-lab/ubuntu/auth.log",
+                      "log_stream_name": "{instance_id}"
+                    }
+                  ]
+                }
+              }
+            },
+            "metrics": {
+              "namespace": "AWX-Lab/CustomLinux",
+              "metrics_collected": {
+                "mem": {
+                  "measurement": ["mem_used_percent"]
+                },
+                "disk": {
+                  "measurement": ["used_percent"],
+                  "resources": ["/"]
+                }
+              }
+            }
+          }
+      notify: Restart CloudWatch Agent
+
+    - name: Ensure Nginx and Fail2Ban are started and enabled
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop:
+        - nginx
+        - fail2ban
+
+  handlers:
+    - name: Restart SSH
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+
+    - name: Restart CloudWatch Agent
+      ansible.builtin.command: >
+        /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+        -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/bin/config.json
