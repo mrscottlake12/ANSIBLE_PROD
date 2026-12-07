@@ -1,0 +1,129 @@
+[
+    [
+        {
+            "ID": "i-0a8754c3ed7789d15",
+            "Type": "t3.micro",
+            "Image": "ami-05ae021d2a6f8d5a2",
+            "SG": [
+                {
+                    "GroupId": "sg-01820d800da2e46dd",
+                    "GroupName": "awx-terraform-web-sg"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "Env",
+                    "Value": "aws-lab"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "awx-tf-node-2"
+                }
+            ]
+        }
+    ],
+    [
+        {
+            "ID": "i-02e479960c91f863d",
+            "Type": "t3.micro",
+            "Image": "ami-05ae021d2a6f8d5a2",
+            "SG": [
+                {
+                    "GroupId": "sg-01820d800da2e46dd",
+                    "GroupName": "awx-terraform-web-sg"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "Name",
+                    "Value": "awx-tf-node-1"
+                },
+                {
+                    "Key": "Env",
+                    "Value": "aws-lab"
+                }
+            ]
+        }
+    ],
+    [
+        {
+            "ID": "i-0ea59a30d2e47d848",
+            "Type": "t3.micro",
+            "Image": "ami-02c43ce233572f56b",
+            "SG": [
+                {
+                    "GroupId": "sg-01820d800da2e46dd",
+                    "GroupName": "awx-terraform-web-sg"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "Name",
+                    "Value": "awx-rocky9-node-1"
+                },
+                {
+                    "Key": "Env",
+                    "Value": "aws-lab"
+                },
+                {
+                    "Key": "OS",
+                    "Value": "rocky9"
+                }
+            ]
+        }
+    ],
+    [
+        {
+            "ID": "i-0e5e743034707bc48",
+            "Type": "t3.micro",
+            "Image": "ami-02c43ce233572f56b",
+            "SG": [
+                {
+                    "GroupId": "sg-01820d800da2e46dd",
+                    "GroupName": "awx-terraform-web-sg"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "OS",
+                    "Value": "rocky9"
+                },
+                {
+                    "Key": "Env",
+                    "Value": "aws-lab"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "awx-rocky9-node-2"
+                }
+            ]
+        }
+    ],
+    [
+        {
+            "ID": "i-0ccabaa0d86d71ee9",
+            "Type": "t3.micro",
+            "Image": "ami-02c43ce233572f56b",
+            "SG": [
+                {
+                    "GroupId": "sg-01820d800da2e46dd",
+                    "GroupName": "awx-terraform-web-sg"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "Env",
+                    "Value": "aws-lab"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "awx-rocky9-node-3"
+                },
+                {
+                    "Key": "OS",
+                    "Value": "rocky9"
+                }
+            ]
+        }
+    ]
+]
