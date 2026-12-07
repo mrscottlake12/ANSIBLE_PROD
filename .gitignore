@@ -1,7 +1,0 @@
-*.tfstate
-*.tfstate.*
-.terraform/
-.terraform.lock.hcl
-*.pem
-*.csv
-.DS_Store
