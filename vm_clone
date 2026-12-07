@@ -1,0 +1,50 @@
+---
+# Create a new VM from a template
+
+- name: VM from template
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  vars_prompt:
+    - name: "vcenter_hostname"
+      vcenter_hostname: riccvcsapvl01.etcchosted.local
+      vcenter_user: slake@etcchosted.local
+    - name: "vcenter_pass"
+      prompt: "Enter vcenter password"
+      private: yes
+      esxhost: 10.224.8.55
+      datastore: RICC
+    - name: "vmtemplate"
+      prompt: "Enter Vm to Clone" 
+      private: no
+    - name: "newvm"
+      prompt: "Enter Vm Clone name"
+      private: no
+    dumpfacts: False
+  tasks:
+    - name: Create VM from template
+      vmware_guest:
+        validate_certs: False
+        hostname: "{{ vcenter_hostname }}"
+        username: "{{ vcenter_user }}"
+        password: "{{ vcenter_pass }}"
+        esxi_hostname: "{{ esxhost }}"
+        datacenter: "{{ vcenter_provider.datacenter }}"
+        name: "{{ name }}"
+        template: "{{ vmtemplate }}"
+        disk:
+          - size_gb: "{{ disk_size | default(30) }}"
+            type: thin
+            datastore: "{{ datastore }}"
+        networks:
+        - name: VM Network
+          type: dhcp
+        hardware:
+          memory_mb: "{{ vm_memory | default(1024) }}"
+        wait_for_ip_address: True
+        state: present
+      register: newvm
+
+    - name: IP address info
+      debug:
+        msg: "{{ newvm.instance.ipv4 }} {{ name }}"

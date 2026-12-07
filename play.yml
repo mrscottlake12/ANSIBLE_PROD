@@ -1,0 +1,29 @@
+    - name: Gather VM facts
+      vsphere_guest:
+        vcenter_hostname: vcenter.lan
+        username: "{{ vcenter_user }}"
+        password: "{{ vcenter_pass }}"
+        guest: "{{ name }}"
+        vmware_guest_facts: yes
+      register: newvm
+      tags: mac
+
+    - name: Prepare for PXE install
+      file: >
+        path=/tftpboot/pxelinux.cfg/01-{{ newvm.ansible_facts.hw_eth0.macaddress_dash }}
+        src=install
+        state=link
+      sudo: yes
+      tags: mac
+ pxe_menu
+# {{ ansible_managed }}
+UI vesamenu.c32
+prompt 0
+timeout 50
+ontimeout nodeinst
+menu title Linux Node Install
+ 
+LABEL nodeinst
+    MENU LABEL ^1) Install Node
+    KERNEL pxeboot/7/vmlinuz
+    APPEND initrd=pxeboot/7/initrd.img kssendmac ks=http://ks.lan/bootstrap/ks/7.ks noipv6 ramdisk_size=10240

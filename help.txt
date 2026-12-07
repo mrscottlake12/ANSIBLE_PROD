@@ -1,0 +1,5 @@
+#FOLLOWING logins using ssh key for saadmin and sudo as root to install python##################
+ansible TEST -i hosts -m raw -a "sudo yum install -y python-simplejson"
+#
+#FOLLOWING runs ansible-playbook using ssh key for saadmin to change root passwd################
+ansible-playbook --limit all passwd.yml 

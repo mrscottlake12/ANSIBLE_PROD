@@ -1,0 +1,6 @@
+#[web-vms]
+#ans-web[01:05] disk='10' datastore='SSD-Pool_ELKStack_dev (NAS01)' network='vSS-OpenStack_Default' memory='256' cpucount='1' osid='ubuntu64Guest'
+#[db-vms]
+#ans-db[01:03] disk='20' datastore='SSD-Pool_ELKStack_dev (NAS01)' network='vSS-OpenStack_Default' memory='1024' cpucount='2' osid='rhel6_64Guest'
+[ans-test]
+ans-vm01 disk='50' datastore='ESXIHOSTED-PROD01-LUN50' network='Shared_Hosted_PROD_ADExchange' memory='2048' cpucount='1' osid='rhel6_64Guest'
