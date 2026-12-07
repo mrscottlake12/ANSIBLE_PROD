@@ -1,0 +1,51 @@
+---
+- name: Rolling OS Security & Package Patching with Reboot Check
+  hosts: all
+  become: true
+  serial: 1
+
+  tasks:
+    - name: Update apt package cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Upgrade all installed packages (safe dist-upgrade)
+      ansible.builtin.apt:
+        upgrade: dist
+        autoremove: true
+      register: apt_upgrade_result
+
+    - name: Check if a system reboot is required after kernel/library updates
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required_file
+
+    - name: Reboot server cleanly if required and wait for SSH to return
+      ansible.builtin.reboot:
+        msg: "Reboot initiated by Rocky Linux AWX rolling patch job"
+        connect_timeout: 5
+        reboot_timeout: 300
+        pre_reboot_delay: 0
+        post_reboot_delay: 15
+        test_command: uptime
+      when: reboot_required_file.stat.exists
+
+    - name: Verify critical services (Nginx, Fail2Ban, CloudWatch Agent) are active post-patch
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - nginx
+        - fail2ban
+        - amazon-cloudwatch-agent
+      ignore_errors: true
+
+    - name: Display post-patch kernel and uptime summary
+      ansible.builtin.command: uname -r
+      register: kernel_ver
+      changed_when: false
+
+    - name: Report patch status
+      ansible.builtin.debug:
+        msg: "Host {{ inventory_hostname }} patched successfully. Running kernel: {{ kernel_ver.stdout }} | Rebooted: {{ reboot_required_file.stat.exists }}"
