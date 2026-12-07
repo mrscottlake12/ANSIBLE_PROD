@@ -178,3 +178,33 @@ output "instance_public_ips" {
 output "s3_backup_bucket" {
   value = aws_s3_bucket.log_bucket.bucket
 }
+
+# 6. Official Rocky Linux 9 AMI Lookup & 3 Additional EC2 Nodes
+data "aws_ami" "rocky9" {
+  most_recent = true
+  owners      = ["792107900819"]
+  filter {
+    name   = "name"
+    values = ["Rocky-9-EC2-Base-9.*x86_64*"]
+  }
+}
+
+resource "aws_instance" "rocky9_nodes" {
+  count                  = 3
+  ami                    = data.aws_ami.rocky9.id
+  instance_type          = "t3.micro"
+  key_name               = "awx-lab-key"
+  subnet_id              = aws_subnet.public_sub.id
+  vpc_security_group_ids = [aws_security_group.web_sg.id]
+  iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
+
+  tags = {
+    Name = "awx-rocky9-node-${count.index + 1}"
+    Env  = "aws-lab"
+    OS   = "rocky9"
+  }
+}
+
+output "rocky9_public_ips" {
+  value = aws_instance.rocky9_nodes[*].public_ip
+}
